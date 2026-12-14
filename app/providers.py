@@ -27,7 +27,7 @@ def check_base_url(url: str):
         raise ProviderError("The base URL points to a private address.")
 
 
-def _post(url, headers, body, timeout=180):
+def _post(url, headers, body, timeout=300):
     try:
         r = httpx.post(url, headers=headers, json=body, timeout=timeout)
     except httpx.HTTPError as e:
@@ -49,7 +49,7 @@ def call_one(p, prompt: str) -> str:
     try:
         if p["type"] == "anthropic":
             j = _post(base + "/v1/messages", {"x-api-key": key, "anthropic-version": "2023-06-01"},
-                      {"model": p["model"], "max_tokens": 8000, "messages": msg})
+                      {"model": p["model"], "max_tokens": 20000, "messages": msg})
             text = "".join(b.get("text", "") for b in j["content"] if b.get("type") == "text")
         else:
             j = _post(base + "/chat/completions", {"Authorization": "Bearer " + key},
