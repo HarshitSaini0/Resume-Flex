@@ -1,0 +1,58 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: resume
+      POSTGRES_DB: resume
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run ./setup.sh first}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [backend]            # no internet access, no published port
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U resume"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args: {EMBEDDINGS: "${EMBEDDINGS:-local}"}
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgresql://resume:${DB_PASSWORD}@db:5432/resume
+      MASTER_KEY: ${MASTER_KEY:?run ./setup.sh first}
+      EMBEDDINGS: ${EMBEDDINGS:-local}
+      COOKIE_SECURE: "1"
+      HF_HUB_OFFLINE: "1"
+      HF_HOME: /tmp/hf
+    ports: ["127.0.0.1:8000:8000"]   # reachable only from the server itself
+    networks: [backend, web]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:                             # only for Option B (nothing else on ports 80/443)
+    image: caddy:2
+    profiles: [caddy]
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [web]
+
+networks:
+  web:
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

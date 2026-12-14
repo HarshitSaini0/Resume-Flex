@@ -1,0 +1,34 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backups and database dumps (contain personal data)
+backups/
+backups.log
+*.sql
+*.sql.gz
+*.dump
+
+# Personal documents
+*.pdf
+*.docx
+resumes/
+uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Archives, editors, system files
+*.zip
+.vscode/
+.idea/
+.DS_Store
+*.swp
+*.log

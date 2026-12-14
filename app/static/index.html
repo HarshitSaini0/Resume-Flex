@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Resume tailor</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<form id="login" class="panel" hidden>
+  <h1>Resume tailor</h1>
+  <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required>
+  <label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required>
+  <label for="lCode">Authenticator code (if you turned it on)</label><input id="lCode" inputmode="numeric" autocomplete="one-time-code">
+  <p><button class="main">Sign in</button></p>
+  <p id="lMsg" class="err" role="alert"></p>
+</form>
+
+<div id="app" class="wrap" hidden>
+<header>
+  <div><h1>Resume tailor</h1><p class="hint" id="toast" role="status"></p></div>
+  <div class="row"><img id="face" alt="" hidden><button data-v="profile">Edit profile</button><button id="logout">Sign out</button></div>
+</header>
+<nav>
+  <button data-v="details">My details</button><button data-v="create">Create resume</button>
+  <button data-v="history">History</button><button data-v="settings">Settings</button>
+</nav>
+
+<main id="v-details" class="halves">
+  <section class="panel">
+    <h2>About you</h2>
+    <div id="pForm">
+      <div class="two">
+        <div><label for="name">Name</label><input id="name"></div>
+        <div><label for="email">Email on resume</label><input id="email" type="email"></div>
+        <div><label for="phone">Phone</label><input id="phone"></div>
+        <div><label for="location">City on resume</label><input id="location"></div>
+      </div>
+      <label for="address">Full address (kept off the resume unless you ask)</label><input id="address">
+      <label for="github">GitHub</label><input id="github">
+      <label for="linkedin">LinkedIn</label><input id="linkedin">
+      <label for="portfolio">Portfolio and other links</label><input id="portfolio">
+      <label for="sample">A few lines you wrote yourself (sets the writing voice)</label><textarea id="sample" rows="4"></textarea>
+    </div>
+    <p class="row"><button class="main" id="pSave">Save details</button><span id="pState" class="hint"></span></p>
+  </section>
+  <section class="panel">
+    <h2>Your documents</h2>
+    <p class="hint">Old resumes, cover letters, notes about you, project READMEs, your LinkedIn text.</p>
+    <p class="row"><button id="addDoc">Write or paste a new one</button></p>
+    <label for="files">Upload PDF, Word or text files</label><input id="files" type="file" multiple accept=".pdf,.docx,.txt,.md">
+    <div id="editor" hidden>
+      <div class="two">
+        <div><label for="dTitle">Title</label><input id="dTitle" maxlength="200"></div>
+        <div><label for="dKind">Type</label><select id="dKind"><option>Old resume</option><option>Cover letter</option><option>About me</option><option>Project notes</option><option>Other</option></select></div>
+      </div>
+      <label for="dBody">Text</label><textarea id="dBody" rows="12" maxlength="60000"></textarea>
+      <p class="row"><button class="main" id="dSave">Save document</button><button id="dCancel">Cancel</button></p>
+    </div>
+    <div id="docs"></div>
+  </section>
+</main>
+
+<main id="v-create" class="cols" hidden>
+  <div>
+    <section class="panel">
+      <div class="row between"><h2>The job</h2><button id="fresh">Start a new one</button></div>
+      <label for="link">Job link</label>
+      <div class="row"><input id="link" type="url" class="grow" placeholder="https://"><button id="fetch">Fetch job and company</button></div>
+      <div class="two">
+        <div><label for="company">Company</label><input id="company"></div>
+        <div><label for="role">Role title</label><input id="role"></div>
+        <div><label for="city">City for this resume</label><input id="city"></div>
+      </div>
+      <label for="posting">Job posting</label><textarea id="posting" rows="8" maxlength="30000"></textarea>
+      <label for="research">About the company</label><textarea id="research" rows="4" maxlength="20000"></textarea>
+      <label for="questions">Application questions, one per line</label><textarea id="questions" rows="3"></textarea>
+      <label for="why">Why this job? (optional)</label><textarea id="why" rows="2"></textarea>
+      <p><button class="main" id="write">Write resume and cover letter</button></p>
+    </section>
+    <section class="panel">
+      <h2>Conversation</h2>
+      <div id="chat"></div>
+      <label for="msg">Ask for a change or ask a question</label><textarea id="msg" rows="2" maxlength="3000"></textarea>
+      <p class="row"><button class="main" id="send">Send</button><button id="undo" hidden>Undo last change</button></p>
+      <p id="status" class="hint" role="status"></p>
+    </section>
+  </div>
+  <div>
+    <section class="panel doc">
+      <div class="row"><button data-tab="resume">Resume</button><button data-tab="cover">Cover letter</button><button data-tab="answers">Answers</button></div>
+      <div class="sheet">
+        <textarea id="out" aria-label="Document text, editable"></textarea>
+        <div id="loading" hidden><div class="dots"><i></i><i></i><i></i></div><p id="stage"></p><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+      </div>
+      <p class="row"><button data-dl="docx">Download Word</button><button data-dl="pdf">Download PDF</button><button data-dl="txt">Download text</button><button id="copy">Copy</button></p>
+    </section>
+    <section class="panel">
+      <div class="row between"><h2>Check before you send</h2><button id="review">Re-check with AI</button></div>
+      <p id="stale" class="warn" hidden>You changed the resume or posting after the last AI review. The fit notes below may be out of date.</p>
+      <div id="checks"></div>
+    </section>
+  </div>
+</main>
+
+<main id="v-history" hidden><section class="panel"><h2>Past resumes and conversations</h2><div id="apps"></div></section></main>
+
+<main id="v-settings" hidden>
+  <section class="panel">
+    <h2>AI models and web access</h2>
+    <p class="hint">AI keys are tried from priority 1 upward; if one fails the next is used. Tavily or Firecrawl lets the app read job links. Keys are encrypted and never shown again.</p>
+    <div id="providers"></div>
+    <div id="kForm">
+      <div class="two">
+        <div><label for="kType">Service</label><select id="kType"><option value="anthropic">Anthropic (Claude)</option><option value="openai">OpenAI-compatible (OpenAI, Gemini, Groq, OpenRouter)</option><option value="tavily">Tavily (web)</option><option value="firecrawl">Firecrawl (web)</option></select></div>
+        <div><label for="kLabel">Name it</label><input id="kLabel"></div>
+        <div><label for="kPriority">Priority</label><input id="kPriority" type="number" min="1" max="99" value="1"></div>
+      </div>
+      <label for="kKey">API key</label><input id="kKey" type="password" autocomplete="off">
+      <div id="kLlm" class="two">
+        <div><label for="kModel">Model ID</label><input id="kModel" placeholder="from the provider's docs"></div>
+        <div><label for="kBase">Base URL (only if not the default)</label><input id="kBase"></div>
+      </div>
+      <label class="row"><input id="kOn" type="checkbox" checked class="tick"> Use this key</label>
+    </div>
+    <p class="row"><button class="main" id="kSave">Save key</button><button id="kCancel" hidden>Cancel</button></p>
+  </section>
+</main>
+
+<main id="v-profile" class="halves" hidden>
+  <section class="panel">
+    <h2>Avatar</h2><p class="hint" id="who"></p>
+    <img id="bigface" alt="Your avatar" hidden>
+    <label for="avatar">Change avatar (PNG, JPEG or WebP, under 2 MB)</label><input id="avatar" type="file" accept="image/png,image/jpeg,image/webp">
+  </section>
+  <section class="panel">
+    <h2>Security</h2>
+    <label for="oldPw">Current password</label><input id="oldPw" type="password" autocomplete="current-password">
+    <label for="newPw">New password (12+ characters)</label><input id="newPw" type="password" autocomplete="new-password">
+    <p><button id="pwSave">Change password</button></p>
+    <h2>Two-step sign-in</h2><p class="hint" id="totpState"></p>
+    <p><button id="totpStart">Set up</button></p>
+    <p id="totpSecret" class="secret" hidden></p>
+    <label for="totpCode">6-digit code</label><input id="totpCode" inputmode="numeric">
+    <p class="row"><button id="totpOn">Turn on</button><button id="totpOff">Turn off</button></p>
+  </section>
+</main>
+</div>
+
+<div id="pill" role="status" hidden><span class="dots"><i></i><i></i><i></i></span><span id="pillText"></span></div>
+
+<dialog id="leave">
+  <h2>Save your changes?</h2><p id="leaveWhat"></p>
+  <p class="row"><button class="main" id="leaveSave">Save</button><button id="leaveDrop">Discard</button><button id="leaveStay">Keep editing</button></p>
+</dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>
